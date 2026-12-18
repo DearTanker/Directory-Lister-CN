@@ -23,16 +23,16 @@ $projectRoot = dirname(__DIR__, 3);
 $displayTimezone = new DateTimeZone('Asia/Shanghai');
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
-    <title>Directory listing of <?= $escape('/' . $key) ?></title>
+    <title>目录列表：<?= $escape('/' . $key) ?></title>
     <link rel="shortcut icon" href="/resources/themes/bootstrap/img/folder.png">
     <link rel="stylesheet" href="//cdn.bootcdn.net/ajax/libs/twitter-bootstrap/3.3.4/css/bootstrap.min.css">
     <link rel="stylesheet" href="//cdn.bootcdn.net/ajax/libs/font-awesome/4.3.0/css/font-awesome.min.css">
     <link rel="stylesheet" type="text/css" href="/resources/themes/bootstrap/css/style.css">
     <script type="text/javascript" src="//cdn.bootcdn.net/ajax/libs/jquery/2.1.3/jquery.min.js"></script>
     <script type="text/javascript" src="//cdn.bootcdn.net/ajax/libs/twitter-bootstrap/3.3.4/js/bootstrap.min.js"></script>
-    <script type="text/javascript" src="/resources/themes/bootstrap/js/directorylister.js"></script>
+    <script type="text/javascript" src="/resources/themes/bootstrap/js/directorylister.js?v=file-size"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta charset="utf-8">
     <?php if (is_file($projectRoot . '/analytics.inc')) { include $projectRoot . '/analytics.inc'; } ?>
@@ -52,7 +52,7 @@ $displayTimezone = new DateTimeZone('Asia/Shanghai');
             </p>
             <div class="navbar-right">
                 <ul id="page-top-nav" class="nav navbar-nav">
-                    <li><a href="#" id="page-top-link" aria-label="Back to top"><i class="fa fa-arrow-circle-up fa-lg" aria-hidden="true"></i></a></li>
+                    <li><a href="#" id="page-top-link" aria-label="返回顶部"><i class="fa fa-arrow-circle-up fa-lg" aria-hidden="true"></i></a></li>
                 </ul>
             </div>
         </div>
@@ -62,15 +62,15 @@ $displayTimezone = new DateTimeZone('Asia/Shanghai');
         <?php include is_file($projectRoot . '/header.php') ? $projectRoot . '/header.php' : __DIR__ . '/default_header.php'; ?>
         <div id="directory-list-header">
             <div class="row">
-                <div class="col-md-7 col-sm-6 col-xs-10">File</div>
-                <div class="col-md-2 col-sm-2 col-xs-2 text-right">Size</div>
-                <div class="col-md-3 col-sm-4 hidden-xs text-right">Last Modified (UTC+8)</div>
+                <div class="col-md-7 col-sm-6 col-xs-10">名称</div>
+                <div class="col-md-2 col-sm-2 col-xs-2 text-right">大小</div>
+                <div class="col-md-3 col-sm-4 hidden-xs text-right">修改时间（UTC+8）</div>
             </div>
         </div>
         <ul id="directory-listing" class="nav nav-pills nav-stacked">
             <?php if ($parent !== null): ?>
                 <li>
-                    <a href="<?= $escape($parent) ?>" class="clearfix" aria-label="Parent directory">
+                    <a href="<?= $escape($parent) ?>" class="clearfix" aria-label="上一级目录">
                         <div class="row">
                             <span class="file-name col-md-7 col-sm-6 col-xs-9"><i class="fa fa-level-up fa-fw" aria-hidden="true"></i> ..</span>
                             <span class="file-size col-md-2 col-sm-2 col-xs-3 text-right">-</span>
@@ -98,18 +98,19 @@ $displayTimezone = new DateTimeZone('Asia/Shanghai');
                         </div>
                     </a>
                     <?php if (!$directory): ?>
-                        <a href="#file-info-modal" class="file-info-button" aria-label="File information: <?= $escape($name) ?>"
+                        <a href="#file-info-modal" class="file-info-button" aria-label="文件详情：<?= $escape($name) ?>"
                             data-toggle="modal" data-name="<?= $escape($name) ?>"
-                            data-size="<?= $escape((string) $entry['size']) ?>" data-time="<?= $escape($time) ?>"><i class="fa fa-info-circle" aria-hidden="true"></i></a>
+                            data-size="<?= $escape((string) $entry['size']) ?>" data-size-readable="<?= $escape($size) ?>"
+                            data-time="<?= $escape($time) ?>"><i class="fa fa-info-circle" aria-hidden="true"></i></a>
                     <?php endif; ?>
                 </li>
             <?php endforeach; ?>
             <?php if ($entries === []): ?>
-                <li class="text-muted">No visible entries on this page.</li>
+                <li class="text-muted">此页没有可显示的文件或目录。</li>
             <?php endif; ?>
         </ul>
         <?php if ($next !== null): ?>
-            <ul class="pager"><li class="next"><a rel="next" href="<?= $escape($next) ?>">Next page &rarr;</a></li></ul>
+            <ul class="pager"><li class="next"><a rel="next" href="<?= $escape($next) ?>">下一页 &rarr;</a></li></ul>
         <?php endif; ?>
     </div>
 
@@ -119,14 +120,14 @@ $displayTimezone = new DateTimeZone('Asia/Shanghai');
         <div class="modal-dialog" role="document">
             <div class="modal-content">
                 <div class="modal-header">
-                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">&times;</button>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="关闭">&times;</button>
                     <h4 id="file-info-title" class="modal-title"></h4>
                 </div>
                 <div class="modal-body">
                     <table id="file-info" class="table table-bordered">
                         <tbody>
-                            <tr><th scope="row" class="table-title">Size</th><td id="file-info-size"></td></tr>
-                            <tr><th scope="row" class="table-title">Last Modified (UTC+8)</th><td id="file-info-time"></td></tr>
+                            <tr><th scope="row" class="table-title">大小</th><td id="file-info-size"></td></tr>
+                            <tr><th scope="row" class="table-title">修改时间（UTC+8）</th><td id="file-info-time"></td></tr>
                         </tbody>
                     </table>
                 </div>

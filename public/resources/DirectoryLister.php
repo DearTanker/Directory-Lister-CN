@@ -196,7 +196,7 @@ final readonly class DirectoryLister
             return;
         }
 
-        $breadcrumbs = ['/' => 'Home'];
+        $breadcrumbs = ['/' => '首页'];
         $prefix = '';
         foreach (explode('/', rtrim($key, '/')) as $segment) {
             if ($segment !== '') {
@@ -320,11 +320,11 @@ final readonly class DirectoryLister
         header('Content-Type: text/plain; charset=UTF-8');
         if (!$head) {
             echo match ($status) {
-                400 => 'Invalid request.',
-                404 => 'File or directory not found.',
-                405 => 'Method not allowed.',
-                416 => 'Requested range is not satisfiable.',
-                default => 'Storage is temporarily unavailable.',
+                400 => '请求无效。',
+                404 => '文件或目录不存在。',
+                405 => '不支持此请求方法。',
+                416 => '请求的文件范围无效。',
+                default => '存储服务暂不可用。',
             };
         }
     }

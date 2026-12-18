@@ -2,6 +2,8 @@
 
 基于 [DirectoryLister 2.7.2](https://github.com/DirectoryLister/DirectoryLister/releases/tag/2.7.2) 的对象存储目录浏览站点。R2 是首个后端。站点公开提供目录浏览和下载，R2 桶保持私有。文件由站外工具上传。
 
+当前版本：[1.0.1（下载与更新日志）](https://github.com/DearTanker/Directory-Lister-CN/releases/tag/cn-object-v1.0.1)。
+
 ## 使用 aaPanel 部署
 
 ### 1. 创建站点并上传发布包
@@ -57,7 +59,7 @@ if (!-e $request_filename) {
 
 ## 文件浏览与下载
 
-目录 URL 以 `/` 结尾，文件 URL 使用对象的相对路径。以点开头的路径段会隐藏。`/robots.txt` 以及 `resources/themes/bootstrap/` 下的样式、图标和脚本使用原版站点路径。文件列表使用 R2 分页顺序，列表和文件信息弹窗默认以 `Asia/Shanghai`（UTC+8）显示修改时间。弹窗直接使用列表中已有的精确字节数和修改时间，不发起额外的 R2 请求。下载响应保留 HTTP ETag 用于断点续传。原版 Bootstrap 主题沿用项目的 BootCDN 依赖。
+目录 URL 以 `/` 结尾，文件 URL 使用对象的相对路径。以点开头的路径段会隐藏。`/robots.txt` 以及 `resources/themes/bootstrap/` 下的样式、图标和脚本使用原版站点路径。文件列表使用 R2 分页顺序，列表和文件信息弹窗默认以 `Asia/Shanghai`（UTC+8）显示修改时间。弹窗显示与列表一致的易读容量，并在括号内保留精确字节数，不发起额外的 R2 请求。下载响应保留 HTTP ETag 用于断点续传。原版 Bootstrap 主题沿用项目的 BootCDN 依赖。
 
 代理下载会占用 PHP-FPM 连接，并以附件形式传输 R2 中存储的原始文件字节。签名模式下，下载响应头由 R2 的对象元数据决定。
 

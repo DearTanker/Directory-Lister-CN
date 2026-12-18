@@ -15,7 +15,13 @@ $(document).ready(function() {
     $('#file-info-modal').on('show.bs.modal', function(event) {
         var trigger = $(event.relatedTarget);
         $('#file-info-title').text(trigger.attr('data-name'));
-        $('#file-info-size').text(trigger.attr('data-size') + ' bytes');
+        var size = trigger.attr('data-size');
+        var readableSize = trigger.attr('data-size-readable');
+        var sizeLabel = size ? size + ' 字节' : '-';
+        if (size && readableSize) {
+            sizeLabel = readableSize + '（' + sizeLabel + '）';
+        }
+        $('#file-info-size').text(sizeLabel);
         $('#file-info-time').text(trigger.attr('data-time'));
     });
 });
