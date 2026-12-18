@@ -25,7 +25,7 @@ $displayTimezone = new DateTimeZone('Asia/Shanghai');
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <title>目录列表：<?= $escape('/' . $key) ?></title>
+    <title><?= $escape(($siteName === '' ? '' : $siteName . ' - ') . '目录列表：/' . $key) ?></title>
     <link rel="shortcut icon" href="/resources/themes/bootstrap/img/folder.png">
     <link rel="stylesheet" href="//cdn.bootcdn.net/ajax/libs/twitter-bootstrap/3.3.4/css/bootstrap.min.css">
     <link rel="stylesheet" href="//cdn.bootcdn.net/ajax/libs/font-awesome/4.3.0/css/font-awesome.min.css">

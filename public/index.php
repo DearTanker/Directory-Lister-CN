@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use DirectoryLister\DirectoryLister;
 require __DIR__ . '/resources/DirectoryLister.php';
+require __DIR__ . '/resources/LocalStorage.php';
 require __DIR__ . '/resources/R2Storage.php';
 
 try {

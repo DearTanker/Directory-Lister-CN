@@ -30,8 +30,11 @@ final class StorageException extends \RuntimeException
  */
 final readonly class DirectoryLister
 {
-    public function __construct(private Storage $storage, private string $downloadMode)
-    {
+    public function __construct(
+        private Storage $storage,
+        private string $downloadMode,
+        private string $siteName = '',
+    ) {
     }
 
     public static function fromEnvironment(string $directory): self
@@ -61,12 +64,21 @@ final readonly class DirectoryLister
             return $value !== false ? $value : ($file[$name] ?? null);
         };
 
-        if (($get('STORAGE_DRIVER') ?? 'r2') !== 'r2') {
+        $driver = $get('STORAGE_DRIVER') ?? 'r2';
+        if (!in_array($driver, ['r2', 'local'], true)) {
             throw new \InvalidArgumentException('Unsupported STORAGE_DRIVER.');
         }
         $mode = $get('DOWNLOAD_MODE') ?? 'proxy';
         if (!in_array($mode, ['proxy', 'presigned'], true)) {
             throw new \InvalidArgumentException('DOWNLOAD_MODE must be proxy or presigned.');
+        }
+        $siteName = trim($get('SITE_NAME') ?? '');
+        if ($driver === 'local') {
+            if ($mode !== 'proxy' || PHP_INT_SIZE < 8) {
+                throw new \InvalidArgumentException('Local storage requires 64-bit PHP and DOWNLOAD_MODE=proxy.');
+            }
+
+            return new self(new LocalStorage($get('LOCAL_ROOT') ?? '', $directory), $mode, $siteName);
         }
         if (PHP_INT_SIZE < 8 || !ini_get('allow_url_fopen') || !extension_loaded('openssl') || !extension_loaded('simplexml')) {
             throw new \InvalidArgumentException('R2 requires 64-bit PHP, allow_url_fopen, OpenSSL and SimpleXML.');
@@ -95,7 +107,7 @@ final readonly class DirectoryLister
             }
         }
 
-        return new self(new R2Storage(rtrim(strtolower($endpoint), '/'), $bucket, $prefix, $key, $secret), $mode);
+        return new self(new R2Storage(rtrim(strtolower($endpoint), '/'), $bucket, $prefix, $key, $secret), $mode, $siteName);
     }
 
     public function serve(array $server, array $query): void
@@ -208,6 +220,7 @@ final readonly class DirectoryLister
         $parent = $crumbUrls[count($crumbUrls) - 2] ?? null;
         $entries = array_filter($page['entries'], static fn (array $entry): bool => self::isVisible($entry['key']));
         $next = $page['next'] === null ? null : self::url($key) . '?cursor=' . rawurlencode($page['next']);
+        $siteName = $this->siteName;
 
         require __DIR__ . '/themes/bootstrap/index.php';
     }
@@ -257,20 +270,21 @@ final readonly class DirectoryLister
         if ($response !== null) {
             $body = $response['body'];
             $bytesSent = 0;
+            $limit = $response['status'] === 206 && isset($headers['ContentLength']) ? (int) $headers['ContentLength'] : null;
             try {
                 set_time_limit(0);
                 ignore_user_abort(true);
-                while (!connection_aborted() && !feof($body)) {
-                    $chunk = fread($body, 65536);
+                while (!connection_aborted() && !feof($body) && ($limit === null || $bytesSent < $limit)) {
+                    $chunk = fread($body, $limit === null ? 65536 : min(65536, $limit - $bytesSent));
                     if ($chunk === false || ($chunk === '' && !feof($body))) {
-                        throw new \RuntimeException('R2 stream stopped producing data');
+                        throw new \RuntimeException('Download stream stopped producing data');
                     }
                     echo $chunk;
                     $bytesSent += strlen($chunk);
                     flush();
                 }
                 if (!connection_aborted() && isset($headers['ContentLength']) && $bytesSent !== (int) $headers['ContentLength']) {
-                    throw new \RuntimeException('R2 stream was shorter than declared');
+                    throw new \RuntimeException('Download stream was shorter than declared');
                 }
             } catch (\RuntimeException $exception) {
                 error_log('Directory Lister: download stream interrupted.');
