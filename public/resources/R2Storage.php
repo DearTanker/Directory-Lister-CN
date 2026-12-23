@@ -6,6 +6,8 @@ namespace DirectoryLister;
 
 final class R2Storage implements Storage
 {
+    private const PAGE_SIZE = 1000;
+
     public function __construct(
         private readonly string $endpoint,
         private readonly string $bucket,
@@ -18,10 +20,56 @@ final class R2Storage implements Storage
 
     public function listPage(string $prefix, ?string $cursor): array
     {
-        $objectPrefix = $this->root . $prefix;
-        $query = ['list-type' => '2', 'prefix' => $objectPrefix, 'delimiter' => '/', 'max-keys' => '1000', 'encoding-type' => 'url'];
+        $offset = 0;
         if ($cursor !== null) {
-            $query['continuation-token'] = $cursor;
+            $offset = filter_var($cursor, FILTER_VALIDATE_INT, ['options' => ['min_range' => self::PAGE_SIZE]]);
+            if ($offset === false || (string) $offset !== $cursor || $offset % self::PAGE_SIZE !== 0) {
+                throw new StorageException(400, 'Invalid R2 listing page cursor');
+            }
+        }
+
+        $entries = [];
+        $token = null;
+        $seenTokens = [];
+        do {
+            $page = $this->fetchListPage($prefix, $token);
+            foreach ($page['entries'] as $entry) {
+                if (DirectoryLister::isVisible($entry['key'])) {
+                    $entries[] = $entry;
+                }
+            }
+            $token = $page['next'];
+            if ($token !== null) {
+                if (isset($seenTokens[$token])) {
+                    throw new StorageException(502, 'R2 repeated a continuation token');
+                }
+                $seenTokens[$token] = true;
+            }
+        } while ($token !== null);
+
+        $prefixLength = strlen($prefix);
+        usort($entries, static function (array $a, array $b) use ($prefixLength): int {
+            return ($b['directory'] <=> $a['directory'])
+                ?: strnatcasecmp(rtrim(substr($a['key'], $prefixLength), '/'), rtrim(substr($b['key'], $prefixLength), '/'))
+                ?: strcmp($a['key'], $b['key']);
+        });
+        $count = count($entries);
+        if ($offset !== 0 && $offset >= $count) {
+            throw new StorageException(400, 'R2 listing page no longer exists');
+        }
+
+        return [
+            'entries' => array_slice($entries, $offset, self::PAGE_SIZE),
+            'next' => $count - $offset > self::PAGE_SIZE ? (string) ($offset + self::PAGE_SIZE) : null,
+        ];
+    }
+
+    private function fetchListPage(string $prefix, ?string $token): array
+    {
+        $objectPrefix = $this->root . $prefix;
+        $query = ['list-type' => '2', 'prefix' => $objectPrefix, 'delimiter' => '/', 'max-keys' => (string) self::PAGE_SIZE, 'encoding-type' => 'url'];
+        if ($token !== null) {
+            $query['continuation-token'] = $token;
         }
         [, , $body] = $this->request('GET', null, $query);
         try {
@@ -48,14 +96,13 @@ final class R2Storage implements Storage
                 $entries[] = $this->entry($key, false, $file);
             }
         }
-        if ($prefix !== '' && $cursor === null && (int) $xml->KeyCount === 0) {
+        if ($prefix !== '' && $token === null && (int) $xml->KeyCount === 0) {
             throw new StorageException(404, 'Directory does not exist');
         }
 
-        usort($entries, static fn (array $a, array $b): int => strcmp($a['key'], $b['key']));
         $truncated = (string) $xml->IsTruncated === 'true';
         $next = (string) $xml->NextContinuationToken;
-        if ($truncated && ($next === '' || $next === $cursor)) {
+        if ($truncated && $next === '') {
             throw new StorageException(502, 'R2 returned an invalid continuation token');
         }
 
